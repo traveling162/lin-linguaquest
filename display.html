@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全班投影 · LinguaQuest</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/lq.css">
+<style>
+  html,body{height:100%;overflow:hidden}
+  body{font-size:clamp(16px,1.25vw,26px);background:#0b1714}
+  .stage{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(1400px 700px at 50% -20%,rgba(197,162,99,.16),transparent 60%),linear-gradient(180deg,#10231f,#0a1513)}
+  .demo-banner{position:fixed;top:0;left:0;right:0;z-index:50}
+  body:has(.demo-banner) .stage{top:31px}
+  .bar{display:flex;align-items:center;justify-content:space-between;padding:1.1vh 2vw;border-bottom:1px solid var(--line-2)}
+  .bar .brand{font-size:1.1em}
+  .bar .code{font-family:var(--serif);color:var(--gold-2);letter-spacing:.2em;font-size:1.4em}
+  .body{flex:1;display:grid;padding:2.2vh 2.4vw;gap:2vw;min-height:0}
+  .static .rise,.static .pop{animation:none}
+  .big{font-family:var(--serif);font-weight:900}
+  .lobby{grid-template-columns:1fr 1.1fr;align-items:center}
+  .lobby h1{font-size:3.6em;line-height:1.1;background:linear-gradient(180deg,#fff6df,#d8b877 70%,#a07e41);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .qrbox{background:#f1e6cd;border-radius:24px;padding:1.4vw;width:min(34vh,26vw);box-shadow:0 30px 80px -30px #000}
+  .qrbox svg{width:100%;height:auto;display:block}
+  .joincode{font-family:var(--serif);font-size:4.2em;letter-spacing:.25em;color:var(--parch);font-weight:900}
+  .roster{display:flex;flex-wrap:wrap;gap:.8vw;align-content:flex-start;max-height:62vh;overflow:hidden}
+  .roster .p{display:flex;align-items:center;gap:.5em;padding:.4em .9em .4em .4em;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+  .roster .avatar{width:2.2em;height:2.2em;font-size:1.2em}
+  .teamsgrid{display:grid;gap:1.6vw;grid-auto-flow:column;grid-auto-columns:1fr}
+  .tcol{border-radius:22px;padding:1.4vw;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 26%,transparent),rgba(0,0,0,.25));border:2px solid color-mix(in srgb,var(--c) 70%,transparent)}
+  .tcol h2{font-size:2em;margin-bottom:.6em;text-align:center}
+  .tcol .m{display:flex;align-items:center;gap:.6em;padding:.35em 0;font-size:1.15em}
+  .tcol .avatar{width:2em;height:2em;font-size:1.1em}
+  .intro{grid-template-columns:1.1fr .9fr;align-items:center}
+  .storytext{font-family:var(--serif);font-size:1.7em;line-height:1.9;color:var(--parch)}
+  .play{grid-template-columns:1fr 26vw;grid-template-rows:auto 1fr}
+  .lvhead{grid-column:1/-1;display:flex;align-items:center;gap:2vw}
+  .lvhead h1{font-size:2.6em}
+  .lvhead .timer{margin-left:auto;font-size:4.2em;color:var(--parch)}
+  .timer.over{color:#ff8a7a}
+  .stagecol{display:flex;flex-direction:column;gap:1.6vh;min-height:0}
+  .storycard{font-size:1.35em}
+  .storycard .task{font-family:var(--sans);font-size:.8em;margin-top:.4em}
+  .pattern{font-family:var(--serif);font-size:1.6em;text-align:center;padding:.6em;border-radius:16px;border:1px dashed var(--gold);color:var(--gold-2);background:rgba(197,162,99,.06)}
+  .statusrow{display:grid;gap:1vw;grid-auto-flow:column;grid-auto-columns:1fr}
+  .st{border-radius:16px;padding:1vw;text-align:center;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent)}
+  .st .s{font-size:1.1em;margin-top:.3em}
+  .st.done{background:color-mix(in srgb,var(--c) 40%,transparent)}
+  .side{display:flex;flex-direction:column;gap:1.4vh;min-height:0}
+  .lbrow{display:flex;align-items:center;gap:.7em;padding:.6em .9em;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid var(--line-2);font-size:1.1em;transition:.4s}
+  .lbrow .rk{font-family:var(--serif);color:var(--gold);width:1.2em;font-size:1.3em}
+  .lbrow .sc{margin-left:auto;font-family:var(--serif);font-weight:900;font-size:1.7em;color:var(--parch)}
+  .answers{display:grid;gap:1.2vw;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));align-content:start;min-height:0}
+  .acard{border-radius:20px;overflow:hidden;border:2px solid color-mix(in srgb,var(--c) 70%,transparent);background:#f3e8cf;color:var(--ink);display:flex;flex-direction:column}
+  .acard .h{display:flex;align-items:center;gap:.6em;padding:.6em 1em;background:var(--c);color:#fff;font-weight:700}
+  .acard .h .pts{margin-left:auto;font-family:var(--serif);font-size:1.3em}
+  .acard .a{font-family:var(--serif);font-size:var(--afs,1.45em);line-height:1.5;padding:.6em .9em;flex:1}
+  .acard .a.none{color:#8a7d66;font-size:1.1em;font-family:var(--sans)}
+  .acard .f{padding:.4em 1em .8em;font-size:.95em;color:#5b503f;display:flex;gap:.8em;flex-wrap:wrap;align-items:center}
+  .acard.win{box-shadow:0 0 0 4px var(--gold),0 0 40px rgba(197,162,99,.6)}
+  .votebar{height:.7em;border-radius:6px;background:var(--c);transition:width .5s}
+  .ceremony{grid-template-columns:1fr;place-items:center;text-align:center}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:2vw;margin-top:3vh}
+  .pod{width:16vw;display:flex;flex-direction:column;align-items:center;gap:.6em}
+  .pod .blk{width:100%;border-radius:18px 18px 0 0;display:grid;place-items:center;font-family:var(--serif);font-size:3em;font-weight:900;color:#1b1608;background:linear-gradient(180deg,var(--gold-2),#9b7a3f)}
+  .pod.r1 .blk{height:26vh}.pod.r2 .blk{height:18vh;background:linear-gradient(180deg,#e3e3e3,#8c8c8c)}.pod.r3 .blk{height:13vh;background:linear-gradient(180deg,#e0a978,#8a5a32)}
+  .pod .nm{font-family:var(--serif);font-size:1.7em;font-weight:900}
+  .pod .sc{font-size:1.3em;color:var(--parch)}
+  .trophy{font-size:4em;filter:drop-shadow(0 0 30px rgba(197,162,99,.7));animation:pop .8s ease both}
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(5,12,10,.86);display:grid;place-items:center;cursor:pointer}
+  .overlay .panel{text-align:center;padding:3vw 4vw}
+  .fsbtn{position:fixed;right:1vw;bottom:1vw;opacity:.35}
+  .fsbtn:hover{opacity:1}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="bar"><span class="brand"><span class="mark">LQ</span>LINGUAQUEST</span><span id="title" class="serif muted"></span><span class="row"><span class="muted small">房間</span><span class="code" id="code"></span></span></div>
+  <div class="body" id="body"><div class="center muted" style="padding:20vh">載入中……</div></div>
+</div>
+<div class="overlay" id="start"><div class="panel"><div class="eyebrow">Classroom Display</div><h1 style="font-size:2.4em;margin:.3em 0">點一下開始投影</h1><p class="muted">啟用音效與全螢幕顯示</p></div></div>
+<div class="row fsbtn"><button class="btn icon-btn" id="mute"></button><button class="btn icon-btn" id="fs" title="全螢幕">⛶</button></div>
+<script src="js/vendor/qrcode.js"></script>
+<script type="module" src="js/display.js"></script>
+</body>
+</html>

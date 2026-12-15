@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122522">
+<title>LinguaQuest 冒險者</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/lq.css">
+<style>
+  body{font-size:17px}
+  .wrap{max-width:520px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom))}
+  .phead{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line-2);background:rgba(10,22,19,.7);position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
+  .phead .brand{font-size:.85rem;letter-spacing:.2em}
+  .phead .mark{width:28px;height:28px;font-size:.8rem}
+  .idbar{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+  .idbar .avatar{width:56px;height:56px;font-size:2rem;border-color:var(--gold)}
+  .idbar .nm{font-family:var(--serif);font-size:1.3rem;font-weight:700}
+  .lvtitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .lvtitle h2{font-size:1.3rem}
+  .lvtitle .timer{font-size:1.7rem;color:var(--parch)}
+  .secret{position:relative;padding-top:34px}
+  .secret::before{content:"🔒 我的秘密資訊";position:absolute;top:10px;left:18px;font-size:.8rem;letter-spacing:.1em;color:#7a6236;font-weight:700}
+  .secret .c{font-family:var(--serif);font-size:1.3rem;line-height:1.6;padding:6px 0}
+  .secret .c + .c{border-top:1px dashed #c9b083}
+  .secret .role{display:inline-block;background:#7a3b2a;color:#fff;border-radius:6px;padding:0 8px;font-size:.85rem;margin-bottom:4px;font-family:var(--sans)}
+  .secret .foot{margin-top:8px;font-size:.9rem;color:#6e6250;border-top:1px solid #d6bf8e;padding-top:8px}
+  .secret .foot b{color:#7a3b2a}
+  .patternbox{font-family:var(--serif);font-size:1.1rem;padding:10px 14px;border:1px dashed var(--gold);border-radius:12px;color:var(--gold-2);text-align:center}
+  .answerbox textarea{font-size:1.15rem;font-family:var(--serif);min-height:96px}
+  .sent{background:#f3e8cf;color:var(--ink);border-radius:14px;padding:12px 14px;font-family:var(--serif);font-size:1.2rem}
+  .helps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .helps .btn{flex-direction:column;gap:0;font-size:.85rem;padding:8px 4px;border-radius:14px;min-height:62px}
+  .helps .btn b{font-size:1.15rem}
+  .sec-h{font-size:.78rem;letter-spacing:.18em;color:var(--gold);margin:18px 0 8px}
+  .bigmsg{text-align:center;padding:30px 10px}
+  .bigmsg .e{font-size:3.4rem}
+  .bigmsg h2{font-size:1.6rem;margin:10px 0 6px}
+  .teamreveal{border-radius:22px;padding:22px;text-align:center;border:2px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 35%,transparent),rgba(0,0,0,.25))}
+  .teamreveal h2{font-size:2.2rem;color:#fff}
+  .mates{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+  .mates span{background:rgba(0,0,0,.25);padding:4px 10px;border-radius:999px}
+  .votebtn{display:block;width:100%;text-align:left;border-radius:16px;border:2px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--text);padding:12px 14px;font:inherit;cursor:pointer;margin-bottom:10px}
+  .votebtn .a{font-family:var(--serif);font-size:1.1rem;margin-top:4px}
+  .votebtn[aria-pressed=true]{background:color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 0 0 3px var(--gold)}
+  .confirm{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(197,162,99,.12);border:1px solid var(--line);font-size:.92rem}
+  .static .rise,.static .pop{animation:none}
+</style>
+</head>
+<body>
+<header class="phead">
+  <span class="brand"><span class="mark">LQ</span>LINGUAQUEST</span>
+  <span class="row" style="gap:8px"><span id="hearts"></span><button class="btn icon-btn" id="mute" style="width:36px;height:36px"></button></span>
+</header>
+<div class="wrap" id="app"><div class="center muted" style="padding:60px">連線中……</div></div>
+<script type="module" src="js/play.js"></script>
+</body>
+</html>
