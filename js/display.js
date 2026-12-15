@@ -1,4 +1,6 @@
 import { initStore } from './store.js';
+import * as CFG from './config.js';
+const SHORT_URL = CFG.SHORT_URL || '';
 import * as C from './common.js';
 import * as E from './engine.js';
 
@@ -66,18 +68,18 @@ function lobby() {
     <div class="muted" style="font-size:1.3em">目標語法：<span class="gold serif">${esc(D.game.grammar)}</span></div>
     <div class="row" style="gap:2.4vw;margin-top:2vh;align-items:center">
       <div class="qrbox">${C.qrSvg(url, 8)}</div>
-      <div><div class="muted">掃描 QR Code，或輸入房間代碼</div><div class="joincode">${esc(code)}</div><div class="muted small" style="word-break:break-all;max-width:28vw">${esc(url)}</div></div>
+      <div><div class="muted" style="font-size:1.3em">📱 掃一掃，或寫房間號碼</div><div class="joincode">${esc(code)}</div>${SHORT_URL ? `<div class="gold serif" style="font-size:1.4em">${esc(SHORT_URL)}</div>` : ''}</div>
     </div>
   </div>
   <div class="panel" style="height:72vh;display:flex;flex-direction:column">
-    <div class="row between" style="margin-bottom:1.4vh"><h2 class="serif" style="font-size:1.6em">冒險者</h2><span class="big gold" style="font-size:2.4em">${ps.length}</span></div>
-    <div class="roster">${ps.map((p) => `<div class="p pop"><span class="avatar">${esc(p.avatar)}</span>${esc(p.name)}</div>`).join('') || '<div class="muted">等待學生加入……</div>'}</div>
+    <div class="row between" style="margin-bottom:1.4vh"><h2 class="serif" style="font-size:1.6em">👥</h2><span class="big gold" style="font-size:2.4em">${ps.length}</span></div>
+    <div class="roster">${ps.map((p) => `<div class="p pop"><span class="avatar">${esc(p.avatar)}</span>${esc(p.name)}</div>`).join('') || '<div class="muted">……</div>'}</div>
   </div>`;
 }
 
 function teamsView() {
   return `<div class="stack" style="gap:2vh">
-    <div class="center"><div class="eyebrow">Team Reveal</div><h1 class="big" style="font-size:3em">隊伍揭曉</h1></div>
+    <div class="center"><h1 class="big" style="font-size:3em">隊伍</h1></div>
     <div class="teamsgrid">${teamIds().map((t, i) => {
       const team = D.teams[t];
       return `<div class="tcol rise" style="--c:${team.color};animation-delay:${i * 0.25}s"><h2 style="color:#fff">${esc(team.name)}</h2>
@@ -97,7 +99,7 @@ function intro() {
 }
 
 function leaderboard() {
-  return `<div class="panel" style="padding:1.2vw"><div class="eyebrow" style="margin-bottom:1vh">即時排行榜</div>
+  return `<div class="panel" style="padding:1.2vw"><div class="eyebrow" style="margin-bottom:1vh">🏆</div>
     <div class="stack" style="gap:1vh">${E.ranking(D.teams).map((t, i) => `<div class="lbrow"><span class="rk">${i + 1}</span><span class="team-chip" style="--c:${t.color}">${esc(t.name)}</span><span class="small">${C.hearts(t.hearts ?? 0, D.game.settings?.hearts || 3)}</span><span class="sc" data-score="${t.id}">${prevScores[t.id] ?? t.score ?? 0}</span></div>`).join('')}</div></div>`;
 }
 
@@ -106,20 +108,20 @@ function level(ph) {
   const lv = D.game.levels[i];
   if (!lv) return '';
   const ids = teamIds();
-  const head = `<div class="lvhead"><div><div class="eyebrow">第 ${i + 1} 關 / 共 ${D.game.levels.length} 關</div><h1 class="big">${esc(lv.title)}</h1></div><span class="timer" data-timer>--:--</span></div>`;
+  const head = `<div class="lvhead"><div><div class="eyebrow">第 ${i + 1} 關</div><h1 class="big">${esc(lv.title)}</h1></div><span class="timer" data-timer>--:--</span></div>`;
   const side = `<div class="side">${C.mapSvg(D.game.levels, i, { compact: true })}${leaderboard()}</div>`;
   if (ph === 'play') {
     return `${head}
     <div class="stagecol">
       <div class="parch storycard rise">${lv.image ? `<img src="${esc(lv.image)}" alt="" style="width:100%;max-height:28vh;object-fit:cover;border-radius:10px;margin-bottom:.4em">` : ''}<div class="serif">${esc(lv.story)}</div><div class="task muted">${esc(lv.task)}</div></div>
-      ${lv.showPattern && lv.pattern ? `<div class="pattern rise" style="animation-delay:.15s">${esc(lv.pattern)}${lv.example ? `<div class="muted" style="font-size:.6em;margin-top:.3em">例：${esc(lv.example)}</div>` : ''}</div>` : `<div class="pattern rise" style="animation-delay:.15s;opacity:.8">請用「${esc(D.game.grammar)}」說出你們的辦法</div>`}
+      ${lv.showPattern && lv.pattern ? `<div class="pattern rise" style="animation-delay:.15s">${esc(lv.pattern)}${lv.example ? `<div class="muted" style="font-size:.6em;margin-top:.3em">例：${esc(lv.example)}</div>` : ''}</div>` : `<div class="pattern rise" style="animation-delay:.15s;opacity:.8">${esc(D.game.grammar)}</div>`}
       ${lv.items && lv.items.length ? `<div class="row" style="justify-content:center;gap:1.4vw">${lv.items.map((x) => `<div class="center"><div style="font-size:2.4em">${x.emoji}</div><div>${esc(x.name)}</div>${x.note ? `<div class="muted small">${esc(x.note)}</div>` : ''}</div>`).join('')}</div>` : ''}
       <div class="statusrow" style="margin-top:auto">${ids.map((t) => {
         const s = (D.levelState[i] || {})[t] || {};
         const done = s.answer && s.answer.rev === s.revOpen;
         const ans = D.players[s.answerer];
         return `<div class="st ${done ? 'done' : ''}" style="--c:${D.teams[t].color}"><div class="team-chip" style="--c:${D.teams[t].color}">${esc(D.teams[t].name)}</div>
-          <div class="s">${done ? '✅ 已提交' : (s.answer ? '✏️ 訂正中' : '💬 討論中')}</div><div class="muted small">作答者：${ans ? esc(ans.avatar + ' ' + ans.name) : '—'}</div></div>`;
+          <div class="s">${done ? '✅ 好了' : (s.answer ? '✏️ 再寫' : '💬 討論中')}</div><div class="muted small">✍️ ${ans ? esc(ans.avatar + ' ' + ans.name) : '—'}</div></div>`;
       }).join('')}</div>
     </div>${side}`;
   }
@@ -131,14 +133,14 @@ function level(ph) {
   const winners = D.state.voteWinners || [];
   return `${head}
   <div class="stagecol">
-    <div class="row between"><div class="serif" style="font-size:1.3em">${ph === 'vote' ? '🗳️ 請用手機投票：哪一組的辦法最好？（不能投自己的隊伍）' : '📣 各組答案'}</div>${ph === 'vote' ? `<div class="muted">已投 ${totalV} 票</div>` : ''}</div>
+    <div class="row between"><div class="serif" style="font-size:1.3em">${ph === 'vote' ? '📱 哪一組最好？' : '📣'}</div>${ph === 'vote' ? `<div class="muted">👆 ${totalV}</div>` : ''}</div>
     <div class="answers" style="--cols:${ids.length <= 3 ? ids.length : ids.length === 4 ? 2 : 3};--afs:${ids.length <= 2 ? '1.8em' : ids.length <= 4 ? '1.4em' : '1.15em'}">${ids.map((t, k) => {
       const s = (D.levelState[i] || {})[t] || {};
       const items = Object.keys(s.items || {}).filter((x) => s.items[x]).map((x) => (lv.items || []).find((y) => y.id === x)).filter(Boolean);
       const pts = (s.base || 0) + (s.bonus || 0) + (s.vote || 0);
       return `<div class="acard rise ${winners.includes(t) && ph !== 'vote' ? 'win' : ''}" style="--c:${D.teams[t].color};animation-delay:${k * 0.15}s">
-        <div class="h">${esc(D.teams[t].name)}${winners.includes(t) && ph !== 'vote' ? ' 🏅 投票優勝' : ''}<span class="pts">${pts ? '+' + pts : ''}</span></div>
-        <div class="a ${s.answer ? '' : 'none'}">${s.answer ? esc(s.answer.text) : '（沒有提交答案）'}</div>
+        <div class="h">${esc(D.teams[t].name)}${winners.includes(t) && ph !== 'vote' ? ' 🏅' : ''}<span class="pts">${pts ? '+' + pts : ''}</span></div>
+        <div class="a ${s.answer ? '' : 'none'}">${s.answer ? esc(s.answer.text) : '—'}</div>
         <div class="f">${items.map((x) => `<span>${x.emoji} ${esc(x.name)}</span>`).join('')}
           ${ph === 'vote' ? `<span style="margin-left:auto;display:flex;align-items:center;gap:.5em;width:40%"><span class="votebar" style="width:${totalV ? (counts[t] / totalV) * 100 : 0}%"></span><b>${counts[t]}</b></span>` : ''}</div>
       </div>`;
@@ -152,8 +154,7 @@ function ceremony() {
   const cls = (t) => 'r' + (rk.indexOf(t) + 1);
   return `<div class="stack" style="align-items:center;gap:1.4vh">
     <div class="trophy">🏆</div>
-    <div class="eyebrow">Adventure Complete</div>
-    <h1 class="big" style="font-size:3.4em">${esc(D.game.title)} · 冒險完成</h1>
+    <h1 class="big" style="font-size:3.4em">${esc(D.game.title)}</h1>
     <div class="storytext" style="font-size:1.4em">${esc(D.game.ending || '')}</div>
     <div class="podium">${order.map((t) => `<div class="pod ${cls(t)} rise" style="animation-delay:${cls(t) === 'r1' ? 1.2 : cls(t) === 'r2' ? 0.6 : 0.2}s">
       <span class="team-chip" style="--c:${t.color};font-size:1.1em">${esc(t.name)}</span>
