@@ -8,13 +8,13 @@
 // 真正的安全性由 database.rules.json（資料庫規則）與教師帳號保護。
 // ─────────────────────────────────────────────────────────────
 export const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyCfdrtv5YfkhlqDhPRv1gDvSj1D6L3JdlY",
+  authDomain: "linn-linguaquest.firebaseapp.com",
+  databaseURL: "https://linn-linguaquest-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  projectId: "linn-linguaquest",
+  storageBucket: "linn-linguaquest.firebasestorage.app",
+  messagingSenderId: "311363285700",
+  appId: "1:311363285700:web:13af37fa37d77aa00a0f91"
 };
 
 export const FIREBASE_SDK_VERSION = "10.12.2";
