@@ -73,7 +73,11 @@ function lobby() {
   </div>
   <div class="panel" style="height:72vh;display:flex;flex-direction:column">
     <div class="row between" style="margin-bottom:1.4vh"><h2 class="serif" style="font-size:1.6em">👥</h2><span class="big gold" style="font-size:2.4em">${ps.length}</span></div>
-    <div class="roster">${ps.map((p) => `<div class="p pop"><span class="avatar">${esc(p.avatar)}</span>${esc(p.name)}</div>`).join('') || '<div class="muted">……</div>'}</div>
+    ${teamIds().length ? `<div class="stack" style="gap:1.2vh;overflow:hidden">${teamIds().map((t) => { const mem = ps.filter((p) => p.team === t); return `<div style="border-radius:16px;padding:.7em .9em;border:2px solid color-mix(in srgb,${D.teams[t].color} 60%,transparent);background:color-mix(in srgb,${D.teams[t].color} 14%,transparent)">
+        <div class="row between" style="margin-bottom:.4em"><span class="team-chip" style="--c:${D.teams[t].color}">${esc(D.teams[t].name)}</span><b class="serif" style="font-size:1.3em">${mem.length}</b></div>
+        <div class="roster" style="max-height:none">${mem.map((p) => `<div class="p pop"><span class="avatar">${esc(p.avatar)}</span>${esc(p.name)}</div>`).join('')}</div></div>`; }).join('')}
+      ${ps.some((p) => !p.team || !D.teams[p.team]) ? `<div class="roster">${ps.filter((p) => !p.team || !D.teams[p.team]).map((p) => `<div class="p"><span class="avatar">${esc(p.avatar)}</span>${esc(p.name)}</div>`).join('')}</div>` : ''}</div>`
+    : `<div class="roster">${ps.map((p) => `<div class="p pop"><span class="avatar">${esc(p.avatar)}</span>${esc(p.name)}</div>`).join('') || '<div class="muted">……</div>'}</div>`}
   </div>`;
 }
 

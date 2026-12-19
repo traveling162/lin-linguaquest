@@ -91,6 +91,12 @@ async function showHome() {
   };
 }
 
+function withHearts(teams, game) {
+  const h = (game || R.game || {}).settings?.hearts ?? 3;
+  Object.values(teams).forEach((t) => (t.hearts = h));
+  return teams;
+}
+
 async function createRoom(game) {
   let code = null;
   for (let i = 0; i < 8 && !code; i++) {
@@ -102,6 +108,7 @@ async function createRoom(game) {
   await S.update('', {
     [`rooms/${code}/game`]: E.publicGame(game),
     [`rooms/${code}/state`]: { phase: 'lobby', level: -1, levelKey: '-1' },
+    [`rooms/${code}/teams`]: withHearts(E.makeTeams(3), game),
     [`teacherData/${code}/game`]: game
   });
   let recents = [];
@@ -199,7 +206,7 @@ function render() {
         }).join('')}</ul>
         ${li >= 0 ? `<div style="margin-top:12px">${C.mapSvg(R.game.levels, ph === 'ending' ? R.game.levels.length : li, { compact: true, finished: ph === 'ending' })}</div>` : ''}
       </div>
-      ${teamIds().length ? `<div class="panel"><div class="eyebrow" style="margin-bottom:8px">即時排行榜</div><div class="lb">${E.ranking(R.teams).map((t, i) => `
+      ${teamIds().length && ph !== 'lobby' ? `<div class="panel"><div class="eyebrow" style="margin-bottom:8px">即時排行榜</div><div class="lb">${E.ranking(R.teams).map((t, i) => `
         <div class="lb-row"><span class="rk">${i + 1}</span><span class="team-chip" style="--c:${t.color}">${esc(t.name)}</span><span class="small">${C.hearts(t.hearts ?? 0, R.game.settings?.hearts || 3)}</span><span class="sc">${t.score || 0}</span></div>`).join('')}</div></div>` : ''}
     </aside>
     <main>
@@ -233,22 +240,27 @@ function renderPhase(ph) {
 function renderLobby() {
   const all = activePlayers().sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0));
   const n = all.length;
-  const auto = E.autoTeamCount(n);
+  const ids = teamIds();
+  const none = unassigned();
+  const cell = ([uid, p]) => `<div class="pcell"><span class="avatar" style="width:30px;height:30px;font-size:1rem">${esc(p.avatar)}</span><span>${esc(p.name)}</span><span class="dot ${p.online === false ? 'off' : ''}"></span>
+      ${ids.length ? `<select data-move="${uid}" title="換隊" style="width:auto;padding:2px 4px;font-size:.78rem;margin-left:auto">${!p.team || !R.teams[p.team] ? '<option value="">未選</option>' : ''}${ids.map((x) => `<option value="${x}" ${x === p.team ? 'selected' : ''}>${esc(R.teams[x].name)}</option>`).join('')}</select>` : ''}
+      <button class="x" title="移除（重複加入時使用）" data-act="remove" data-uid="${uid}" ${ids.length ? 'style="margin-left:4px"' : ''}>✕</button></div>`;
   return `
-  <div class="main-head"><div><div class="eyebrow">等待學生加入</div><h1>已加入 ${n} 位學生</h1></div>
-    <div class="muted small">請在投影幕顯示 QR Code，學生輸入名字並選擇頭像。</div></div>
-  <div class="panel">
-    ${n ? `<div class="pgrid">${all.map(([uid, p]) => `<div class="pcell"><span class="avatar" style="width:32px;height:32px;font-size:1.1rem">${esc(p.avatar)}</span><span>${esc(p.name)}</span><span class="dot ${p.online === false ? 'off' : ''}"></span><button class="x" title="移除（重複加入時使用）" data-act="remove" data-uid="${uid}">✕</button></div>`).join('')}</div>`
-      : '<p class="muted center" style="padding:30px">還沒有學生加入</p>'}
-  </div>
-  <div class="actionbar">
-    <label class="row small">組數
-      <select id="team-count" style="width:auto">
-        <option value="auto">自動（${auto} 組）</option>
-        ${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => `<option value="${k}">${k} 組</option>`).join('')}
-      </select></label>
-    <button class="btn primary" data-act="group" ${n ? '' : 'disabled'}>隨機均衡分組</button>
-    <span class="muted small">分組後仍可手動調整組別與隊名。</span>
+  <div class="main-head"><div><div class="eyebrow">學生加入・自選隊伍</div><h1>已加入 ${n} 位學生</h1></div>
+    <div class="muted small">學生掃碼後自己選隊伍顏色；按「確認分組」前都可以換隊。</div></div>
+  ${ids.length ? `<div class="teams">${ids.map((t) => {
+    const mem = all.filter(([, p]) => p.team === t);
+    return `<div class="tcard" style="--c:${R.teams[t].color}"><div class="tcard-h"><span class="team-chip" style="--c:${R.teams[t].color}">${esc(R.teams[t].name)}</span><span class="score">${mem.length}<span class="small muted"> 人</span></span></div>
+      <div class="tcard-b">${mem.map(cell).join('') || '<span class="muted small">還沒有人</span>'}</div></div>`;
+  }).join('')}</div>` : ''}
+  ${none.length ? `<div class="panel" style="margin-top:14px"><div class="eyebrow" style="margin-bottom:8px">還沒選隊伍（${none.length}）</div><div class="pgrid">${none.map(cell).join('')}</div></div>` : ''}
+  ${!n ? '<p class="muted center" style="padding:20px">還沒有學生加入</p>' : ''}
+  <div class="actionbar" style="margin-top:16px">
+    <label class="row small">隊伍數
+      <select id="team-count" style="width:auto">${[2, 3, 4, 5, 6, 7, 8].map((k) => `<option value="${k}" ${k === ids.length ? 'selected' : ''}>${k} 隊</option>`).join('')}</select></label>
+    <button class="btn primary" data-act="confirm-teams" ${n ? '' : 'disabled'}>✓ 確認分組</button>
+    <button class="btn sm" data-act="group" ${n ? '' : 'disabled'}>改成隨機均衡分組</button>
+    <span class="muted small">確認後學生就不能自己換隊；沒選隊的人會放進人數最少的隊伍，沒有人的隊伍會被移除。</span>
   </div>`;
 }
 
@@ -406,7 +418,8 @@ function bind() {
   $('#copy-link')?.addEventListener('click', () => { navigator.clipboard?.writeText(C.joinUrl(R.code)); C.toast('已複製加入連結'); });
   $$('[data-act]').forEach((el) => el.addEventListener('click', () => act(el.dataset.act, el.dataset)));
   $$('[data-rename]').forEach((el) => el.addEventListener('change', () => S.set(`rooms/${R.code}/teams/${el.dataset.rename}/name`, el.value.trim() || R.teams[el.dataset.rename].name)));
-  $$('[data-move]').forEach((el) => el.addEventListener('change', () => S.set(`rooms/${R.code}/players/${el.dataset.move}/team`, el.value)));
+  $$('[data-move]').forEach((el) => el.addEventListener('change', () => S.set(`rooms/${R.code}/players/${el.dataset.move}/team`, el.value || null)));
+  $('#team-count')?.addEventListener('change', (e) => { if (R.state.phase === 'lobby') setTeamCount(Number(e.target.value)); });
   $$('[data-answerer]').forEach((el) => el.addEventListener('change', () => { S.set(`rooms/${R.code}/levelState/${lvlIdx()}/${el.dataset.answerer}/answerer`, el.value); C.toast('已更換作答者'); }));
 }
 
@@ -416,12 +429,8 @@ async function act(a, d) {
   try {
     switch (a) {
       case 'remove': await S.set(`${base}/players/${d.uid}/removed`, true); break;
-      case 'group': {
-        const sel = $('#team-count').value;
-        const uids = activePlayers().map(([u]) => u);
-        await group(sel === 'auto' ? E.autoTeamCount(uids.length) : Number(sel));
-        break;
-      }
+      case 'group': await group(Number($('#team-count').value) || teamIds().length || 3); break;
+      case 'confirm-teams': await confirmTeams(); break;
       case 'regroup': await group(teamIds().length); break;
       case 'assign-late': {
         const teams = { ...R.teams }; const players = JSON.parse(JSON.stringify(R.players));
@@ -473,6 +482,29 @@ async function act(a, d) {
       case 'export': exportCsv(); break;
     }
   } catch (e) { console.error(e); C.toast('操作失敗：' + e.message, 'bad'); }
+}
+
+async function setTeamCount(count) {
+  const next = E.makeTeams(count);
+  Object.entries(next).forEach(([id, t]) => { if (R.teams[id]) next[id] = { ...t, name: R.teams[id].name }; });
+  withHearts(next);
+  const up = { [`rooms/${R.code}/teams`]: next };
+  activePlayers().forEach(([uid, p]) => { if (p.team && !next[p.team]) up[`rooms/${R.code}/players/${uid}/team`] = null; });
+  await S.update('', up);
+}
+
+async function confirmTeams() {
+  const base = `rooms/${R.code}`;
+  const players = JSON.parse(JSON.stringify(R.players));
+  const teams = { ...R.teams };
+  const up = {};
+  // 沒有人的隊伍先移除，再把沒選隊的人放進人數最少的隊伍
+  const used = new Set(Object.values(players).filter((p) => !p.removed && p.team && teams[p.team]).map((p) => p.team));
+  if (used.size) Object.keys(teams).forEach((t) => { if (!used.has(t)) { delete teams[t]; up[`${base}/teams/${t}`] = null; } });
+  for (const [uid] of unassigned()) { const t = E.smallestTeam(teams, players); players[uid].team = t; up[`${base}/players/${uid}/team`] = t; }
+  up[`${base}/state/phase`] = 'teams';
+  await S.update('', up);
+  C.sound.play('level');
 }
 
 async function group(count) {

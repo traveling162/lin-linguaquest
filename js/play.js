@@ -6,6 +6,7 @@ const { $, $$, esc } = C;
 let code = (C.qs('room') || '').trim();
 let S;
 const P = { meta: undefined, game: null, players: {}, teams: {}, state: {}, levelState: {}, secrets: {}, votes: {} };
+let myTeamPick = null;
 let myAvatar = C.AVATARS[Math.floor(Math.random() * C.AVATARS.length)];
 let pending = false, lastKey = '', prevScore = null, prevInv = null, celebrated = false, armed = null, draft = '';
 let unsubs = [];
@@ -105,24 +106,40 @@ function render() {
   if (ph === 'ending' && !celebrated) { celebrated = true; C.confetti(5000); }
 }
 
+const lobbyTeams = () => (P.state.phase || 'lobby') === 'lobby' ? Object.keys(P.teams || {}).sort((a, b) => P.teams[a].order - P.teams[b].order) : [];
+function teamButtons(selected, attr) {
+  return lobbyTeams().map((t) => {
+    const mem = E.teamMembers(P.players, t);
+    return `<button type="button" class="teambtn" style="--c:${P.teams[t].color}" ${attr}="${t}" aria-pressed="${t === selected}">
+      <span class="team-chip" style="--c:${P.teams[t].color}">${esc(P.teams[t].name)}</span>
+      <span class="tm">${mem.map((m) => `${esc(m.avatar)} ${esc(m.name)}`).join('　') || '—'}</span></button>`;
+  }).join('');
+}
+
 function joinForm() {
-  if ($('#jf')) return;
+  if ($('#jf')) { renderTeamWrap(); return; }
   $('#app').innerHTML = `
   <form class="stack rise" id="jf" style="margin-top:10px">
     <div class="center"><h2 style="font-size:1.7rem">${esc(P.game.title)}</h2></div>
     <div class="center"><span class="avatar lg" id="preview" style="margin:6px auto">${myAvatar}</span></div>
     <label class="f" style="font-size:1rem">名字<input id="nm" maxlength="12" autocomplete="off" required style="font-size:1.2rem"></label>
     <div class="f"><span style="font-size:1rem;color:var(--muted)">選一個</span><div class="avatar-grid">${C.AVATARS.map((a) => `<button type="button" data-av="${a}" aria-pressed="${a === myAvatar}">${a}</button>`).join('')}</div></div>
+    <div id="teamwrap"></div>
     <button class="btn primary lg" type="submit">進入</button>
   </form>`;
   $$('[data-av]').forEach((b) => b.onclick = () => { myAvatar = b.dataset.av; $('#preview').textContent = myAvatar; $$('[data-av]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.av === myAvatar)); });
+  renderTeamWrap();
   $('#jf').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('#nm').value.trim().slice(0, 12);
     if (!name) return;
+    const teams = lobbyTeams();
+    if (teams.length && !teams.includes(myTeamPick)) { C.toast('請選一隊'); return; }
     $('#jf button[type=submit]').disabled = true;
     try {
-      await S.set(`rooms/${code}/players/${S.uid}`, { name, avatar: myAvatar, joinedAt: S.now(), online: true });
+      const rec = { name, avatar: myAvatar, joinedAt: S.now(), online: true };
+      if (teams.length) rec.team = myTeamPick;
+      await S.set(`rooms/${code}/players/${S.uid}`, rec);
       presenceOn = true;
       S.presence(`rooms/${code}/players/${S.uid}/online`);
       C.sound.play('join');
@@ -130,10 +147,26 @@ function joinForm() {
   };
 }
 
+function renderTeamWrap() {
+  const w = $('#teamwrap');
+  if (!w) return;
+  w.innerHTML = lobbyTeams().length ? `<div class="f"><span style="font-size:1rem;color:var(--muted)">選一隊</span><div class="stack" style="gap:8px">${teamButtons(myTeamPick, 'data-tp')}</div></div>` : '';
+  bindTeamPick();
+}
+
+function bindTeamPick() {
+  $$('[data-tp]').forEach((b) => b.onclick = () => { myTeamPick = b.dataset.tp; $$('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.tp === myTeamPick)); });
+}
+
 let presenceOn = false;
 function waiting(ph, team) {
   if (!presenceOn) { presenceOn = true; S.presence(`rooms/${code}/players/${S.uid}/online`); }
   const n = Object.values(P.players).filter((x) => !x.removed).length;
+  if (ph === 'lobby' && lobbyTeams().length) {
+    return `<div class="bigmsg rise" style="padding:14px 10px"><h2>請等老師</h2><p class="serif gold" style="font-size:1.4rem;margin:4px 0">👥 ${n}</p></div>
+      <div class="stack" style="gap:8px">${teamButtons(myTeam(), 'data-switch')}</div>
+      <p class="center muted" style="margin-top:10px">👆 可以換隊</p>`;
+  }
   return `<div class="bigmsg rise"><div class="e">🏝️</div><h2>請等老師</h2>
     ${ph === 'lobby' ? `<p class="serif gold" style="font-size:1.6rem">👥 ${n}</p>` : ''}</div>`;
 }
@@ -239,6 +272,10 @@ function bag(team) {
 
 // ───────── 互動
 function bindPlay() {
+  $$('[data-switch]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.switch === myTeam()) return;
+    try { await S.set(`rooms/${code}/players/${S.uid}/team`, b.dataset.switch); C.sound.play('tick'); } catch { C.toast('現在不能換隊', 'bad'); }
+  }));
   const ta = $('#ans');
   if (ta) ta.addEventListener('input', () => (draft = ta.value));
   $('#send')?.addEventListener('click', submit);
