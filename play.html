@@ -53,6 +53,10 @@
   .votebtn[aria-pressed=true]{background:color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 0 0 3px var(--gold)}
   .confirm{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(197,162,99,.12);border:1px solid var(--line);font-size:.92rem}
   .static .rise,.static .pop{animation:none}
+  .teambtn{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;text-align:left;border-radius:16px;border:2px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--text);padding:10px 12px;font:inherit;cursor:pointer}
+  .teambtn .tm{font-size:.9rem;color:var(--muted);line-height:1.5}
+  .teambtn[aria-pressed=true]{background:color-mix(in srgb,var(--c) 42%,transparent);box-shadow:0 0 0 3px var(--gold)}
+  .teambtn[aria-pressed=true] .tm{color:var(--text)}
 </style>
 </head>
 <body>

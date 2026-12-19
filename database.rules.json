@@ -1,0 +1,102 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "teachers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid"
+      }
+    },
+    "games": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid && root.child('teachers').child(auth.uid).val() == true"
+      }
+    },
+    "teacherData": {
+      "$code": {
+        ".read": "auth != null && root.child('rooms').child($code).child('meta/teacherUid').val() == auth.uid",
+        ".write": "auth != null && root.child('rooms').child($code).child('meta/teacherUid').val() == auth.uid"
+      }
+    },
+    "secrets": {
+      "$code": {
+        ".read": "auth != null && root.child('rooms').child($code).child('meta/teacherUid').val() == auth.uid",
+        ".write": "auth != null && root.child('rooms').child($code).child('meta/teacherUid').val() == auth.uid",
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid"
+        }
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".write": "auth != null && data.child('meta/teacherUid').val() == auth.uid",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && !data.exists() && root.child('teachers').child(auth.uid).val() == true && newData.child('teacherUid').val() == auth.uid"
+        },
+        "game": {
+          ".read": "auth != null"
+        },
+        "teams": {
+          ".read": "auth != null"
+        },
+        "state": {
+          ".read": "auth != null"
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('rooms').child($code).child('meta').exists() && newData.exists() && newData.child('removed').val() == data.child('removed').val() && (newData.child('team').val() == data.child('team').val() || (root.child('rooms').child($code).child('state/phase').val() == 'lobby' && newData.child('team').isString() && root.child('rooms').child($code).child('teams').child(newData.child('team').val()).exists()))",
+            ".validate": "newData.hasChildren(['name', 'avatar'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "avatar": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            }
+          }
+        },
+        "levelState": {
+          ".read": "auth != null",
+          "$lvl": {
+            "$team": {
+              "items": {
+                "$item": {
+                  ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).child('team').val() == $team && root.child('rooms').child($code).child('state/levelKey').val() == $lvl && root.child('rooms').child($code).child('state/phase').val() == 'play'",
+                  ".validate": "newData.isBoolean()"
+                }
+              },
+              "answer": {
+                ".write": "auth != null && data.parent().child('answerer').val() == auth.uid && root.child('rooms').child($code).child('state/levelKey').val() == $lvl && root.child('rooms').child($code).child('state/phase').val() == 'play' && newData.child('by').val() == auth.uid && newData.child('rev').val() == data.parent().child('revOpen').val() && (!data.exists() || data.child('rev').val() < newData.child('rev').val())",
+                ".validate": "newData.hasChildren(['text', 'by', 'rev', 'at'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 300"
+                }
+              }
+            }
+          }
+        },
+        "votes": {
+          ".read": "auth != null",
+          "$lvl": {
+            "$uid": {
+              ".write": "auth != null && auth.uid == $uid && !data.exists() && root.child('rooms').child($code).child('state/phase').val() == 'vote' && root.child('rooms').child($code).child('state/levelKey').val() == $lvl && root.child('rooms').child($code).child('teams').child(newData.val()).exists() && root.child('rooms').child($code).child('players').child(auth.uid).child('team').val() != newData.val()",
+              ".validate": "newData.isString()"
+            }
+          }
+        },
+        "requests": {
+          ".read": "auth != null && root.child('rooms').child($code).child('meta/teacherUid').val() == auth.uid",
+          "$rid": {
+            ".write": "auth != null && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('team').val() == root.child('rooms').child($code).child('players').child(auth.uid).child('team').val()",
+            ".validate": "newData.child('type').isString()"
+          }
+        },
+        "log": {
+          ".read": "auth != null && root.child('rooms').child($code).child('meta/teacherUid').val() == auth.uid"
+        }
+      }
+    }
+  }
+}
